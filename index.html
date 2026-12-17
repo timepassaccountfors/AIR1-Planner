@@ -317,7 +317,7 @@
   .subj-bar-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
   .btn-primary { background: var(--accent); color: #fff; border: none; border-radius: 9px; padding: 9px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
   .btn-secondary { background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; font-weight: 600; font-size: 13px; cursor: pointer; }
-  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
   .code-box {
     width: 100%; min-height: 76px; background: var(--bg-elev); border: 1px solid var(--border);
     border-radius: 8px; padding: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; resize: vertical;
@@ -600,12 +600,13 @@
 
         <div class="card">
           <div class="card-title">2 · Google Sheets / Drive Bridge (Free)</div>
-          <div class="muted" style="margin-bottom:8px">Paste your Google Apps Script Web App URL for 1-click Push/Pull sync to your Google Drive Sheet.</div>
+          <div class="muted" style="margin-bottom:8px">Paste your Google Apps Script Web App URL. With <strong>Auto-sync</strong> ON, it auto-pushes after every tap and auto-pulls whenever you open or return to the app.</div>
           <div class="field"><input type="url" id="gsUrlInput" placeholder="https://script.google.com/macros/s/.../exec"></div>
           <div class="btn-row">
             <button class="btn-primary" id="btnGsPush">Push to Sheet</button>
             <button class="btn-secondary" id="btnGsPull">Pull from Sheet</button>
             <button class="btn-secondary" id="btnCopyGsScript">Copy Setup Script</button>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-left:auto"><input type="checkbox" id="gsAutoSync"> Auto-sync</label>
           </div>
         </div>
 
@@ -881,7 +882,7 @@ function loadState() {
         dailyRoutines: s.dailyRoutines || {},
         defaultRoutine: Object.assign({}, DEFAULT_ROUTINE, s.defaultRoutine || {}),
         alerts: Object.assign({ visual:true, sound:false, vibrate:false, notif:false }, s.alerts || {}),
-        sync: Object.assign({ gsUrl:'', fbUrl:'', fbAuto:false }, s.sync || {}),
+        sync: Object.assign({ gsUrl:'', gsAuto:true, fbUrl:'', fbAuto:false }, s.sync || {}),
         updatedAt: s.updatedAt || Date.now()
       };
     }
@@ -890,18 +891,26 @@ function loadState() {
     theme:'dark', nowView:'focus', slotStatus:{}, trackerOverrides:{}, dailyNotes:{}, dailyRoutines:{},
     defaultRoutine: Object.assign({}, DEFAULT_ROUTINE),
     alerts:{ visual:true, sound:false, vibrate:false, notif:false },
-    sync:{ gsUrl:'', fbUrl:'', fbAuto:false },
+    sync:{ gsUrl:'', gsAuto:true, fbUrl:'', fbAuto:false },
     updatedAt: Date.now()
   };
 }
 
 let state = loadState();
 let fbTimer = null;
-function saveState() {
+let gsTimer = null;
+let isPulling = false;
+
+function saveState(skipAutoPush) {
   state.updatedAt = Date.now();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
   const el = document.getElementById('sidebarSaveStatus');
   if (el) el.textContent = 'Saved ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  if (skipAutoPush || isPulling) return;
+  if (state.sync.gsAuto && state.sync.gsUrl) {
+    clearTimeout(gsTimer);
+    gsTimer = setTimeout(() => gsPush(true), 900);
+  }
   if (state.sync.fbAuto && state.sync.fbUrl) {
     clearTimeout(fbTimer);
     fbTimer = setTimeout(() => fbPush(true), 1200);
@@ -1318,7 +1327,7 @@ function renderSummary() {
 function getExportPayload() {
   return { v:2, updatedAt:state.updatedAt, slotStatus:state.slotStatus, trackerOverrides:state.trackerOverrides, dailyNotes:state.dailyNotes, dailyRoutines:state.dailyRoutines, defaultRoutine:state.defaultRoutine, theme:state.theme };
 }
-function applyImportPayload(obj) {
+function applyImportPayload(obj, silent) {
   if (!obj || typeof obj !== 'object') throw new Error('Invalid');
   if (obj.slotStatus) state.slotStatus = obj.slotStatus;
   if (obj.trackerOverrides) state.trackerOverrides = obj.trackerOverrides;
@@ -1326,12 +1335,46 @@ function applyImportPayload(obj) {
   if (obj.dailyRoutines) state.dailyRoutines = obj.dailyRoutines;
   if (obj.defaultRoutine) state.defaultRoutine = Object.assign({}, DEFAULT_ROUTINE, obj.defaultRoutine);
   if (obj.theme) { state.theme = obj.theme; applyTheme(); }
-  saveState(); renderAll(); toast('Synced successfully ✓');
+  isPulling = true;
+  saveState(true);
+  isPulling = false;
+  renderAll();
+  if (!silent) toast('Synced successfully ✓');
 }
+
+async function gsPush(silent) {
+  const url = (document.getElementById('gsUrlInput')?.value || state.sync.gsUrl || '').trim();
+  if (!url) { if (!silent) toast('Paste Apps Script Web App URL'); return; }
+  state.sync.gsUrl = url; saveState(true);
+  try {
+    await fetch(url, { method:'POST', mode:'no-cors', body:JSON.stringify(getExportPayload()) });
+    const el = document.getElementById('sidebarSaveStatus');
+    if (el) el.textContent = 'Synced ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    if (!silent) toast('Pushed to Google Sheet ✓');
+  } catch(e) { if (!silent) toast('Push failed'); }
+}
+
+async function gsPull(silent) {
+  const url = (document.getElementById('gsUrlInput')?.value || state.sync.gsUrl || '').trim();
+  if (!url) { if (!silent) toast('Paste Apps Script Web App URL'); return; }
+  state.sync.gsUrl = url; saveState(true);
+  try {
+    const res = await fetch(url);
+    const obj = await res.json();
+    if (obj && typeof obj === 'object' && Object.keys(obj).length > 0) {
+      applyImportPayload(obj, silent);
+      const el = document.getElementById('sidebarSaveStatus');
+      if (el) el.textContent = 'Pulled ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    } else if (!silent) {
+      toast('Sheet is empty');
+    }
+  } catch(e) { if (!silent) toast('Pull failed'); }
+}
+
 async function fbPush(silent) {
   const url = document.getElementById('fbUrlInput').value.trim().replace(/\/$/, '');
   if (!url) return toast('Enter Firebase RTDB URL');
-  state.sync.fbUrl = url; saveState();
+  state.sync.fbUrl = url; saveState(true);
   try { await fetch(`${url}/air1_planner.json`, { method:'PUT', body:JSON.stringify(getExportPayload()) }); if (!silent) toast('Pushed to Firebase ✓'); }
   catch(e) { if (!silent) toast('Firebase push failed'); }
 }
@@ -1445,16 +1488,13 @@ document.getElementById('importJsonFile').addEventListener('change', e => {
 });
 
 document.getElementById('gsUrlInput').value = state.sync.gsUrl || '';
-document.getElementById('btnGsPush').addEventListener('click', async () => {
-  const url = document.getElementById('gsUrlInput').value.trim(); if (!url) return toast('Paste Apps Script Web App URL');
-  state.sync.gsUrl = url; saveState();
-  try { await fetch(url, { method:'POST', mode:'no-cors', body:JSON.stringify(getExportPayload()) }); toast('Pushed to Google Sheet ✓'); } catch(e) { toast('Push failed'); }
+document.getElementById('gsAutoSync').checked = !!state.sync.gsAuto;
+document.getElementById('gsAutoSync').addEventListener('change', e => {
+  state.sync.gsAuto = e.target.checked; saveState(true);
+  toast(e.target.checked ? 'Google Sheet auto-sync ON' : 'Google Sheet auto-sync OFF');
 });
-document.getElementById('btnGsPull').addEventListener('click', async () => {
-  const url = document.getElementById('gsUrlInput').value.trim(); if (!url) return toast('Paste Apps Script Web App URL');
-  state.sync.gsUrl = url; saveState();
-  try { const res = await fetch(url); applyImportPayload(await res.json()); } catch(e) { toast('Pull failed'); }
-});
+document.getElementById('btnGsPush').addEventListener('click', () => gsPush(false));
+document.getElementById('btnGsPull').addEventListener('click', () => gsPull(false));
 document.getElementById('btnCopyGsScript').addEventListener('click', () => {
   const snippet = `function doPost(e){var s=SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];s.getRange("A1").setValue(e.postData.contents);return ContentService.createTextOutput("OK");}
 function doGet(){var s=SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];var v=s.getRange("A1").getValue()||"{}";return ContentService.createTextOutput(v).setMimeType(ContentService.MimeType.JSON);}`;
@@ -1463,17 +1503,25 @@ function doGet(){var s=SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];var 
 
 document.getElementById('fbUrlInput').value = state.sync.fbUrl || '';
 document.getElementById('fbAutoSync').checked = !!state.sync.fbAuto;
-document.getElementById('fbAutoSync').addEventListener('change', e => { state.sync.fbAuto=e.target.checked; saveState(); });
+document.getElementById('fbAutoSync').addEventListener('change', e => { state.sync.fbAuto=e.target.checked; saveState(true); });
 document.getElementById('btnFbPush').addEventListener('click', () => fbPush(false));
 document.getElementById('btnFbPull').addEventListener('click', async () => {
   const url = document.getElementById('fbUrlInput').value.trim().replace(/\/$/, ''); if (!url) return toast('Enter Firebase RTDB URL');
-  state.sync.fbUrl = url; saveState();
+  state.sync.fbUrl = url; saveState(true);
   try { const obj = await (await fetch(`${url}/air1_planner.json`)).json(); if (obj) applyImportPayload(obj); else toast('No data yet'); } catch(e) { toast('Firebase pull failed'); }
+});
+
+// Auto-pull on return to app/tab when Google Sheets auto-sync is enabled
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.sync.gsAuto && state.sync.gsUrl) {
+    gsPull(true);
+  }
 });
 
 applyTheme();
 populateNowDateSelect();
 renderAll();
+if (state.sync.gsAuto && state.sync.gsUrl) gsPull(true);
 setInterval(() => { if (activeTab === 'now') renderNow(); }, 1000);
 </script>
 </body>
