@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AIR1 Planner">
+<meta name="theme-color" content="#0d1117">
+<title>CA Final May '27 · AIR 1 Planner</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg-elev: #161b22;
+    --bg-card: #1c222b;
+    --bg-hover: #252d39;
+    --border: #2d3643;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-soft: rgba(88, 166, 255, 0.14);
+    --done: #2ea043;
+    --done-bg: rgba(46, 160, 67, 0.16);
+    --partial: #d29922;
+    --partial-bg: rgba(210, 153, 34, 0.16);
+    --missed: #f85149;
+    --missed-bg: rgba(248, 81, 73, 0.16);
+    --warn: #e3b341;
+    --warn-bg: rgba(227, 179, 65, 0.12);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --nav-h: 64px;
+    --sidebar-w: 228px;
+    /* Subject colors */
+    --c-fr: #60a5fa;
+    --c-afm: #c084fc;
+    --c-dt: #34d399;
+    --c-idt: #fb923c;
+    --c-aud: #f472b6;
+    --c-ibs: #facc15;
+    --c-mock: #f87171;
+    --c-brk: #94a3b8;
+    --c-nite: #818cf8;
+  }
+  [data-theme="light"] {
+    --bg: #f4f6f9;
+    --bg-elev: #ffffff;
+    --bg-card: #ffffff;
+    --bg-hover: #eef2f6;
+    --border: #d8dee6;
+    --text: #18202c;
+    --text-muted: #5b6777;
+    --accent: #0969da;
+    --accent-soft: rgba(9, 105, 218, 0.1);
+    --done: #1a7f37;
+    --done-bg: rgba(26, 127, 55, 0.12);
+    --partial: #9a6700;
+    --partial-bg: rgba(154, 103, 0, 0.12);
+    --missed: #cf222e;
+    --missed-bg: rgba(207, 34, 46, 0.12);
+    --warn: #9a6700;
+    --warn-bg: rgba(210, 153, 34, 0.12);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    font-size: 14px; line-height: 1.45;
+    overflow-x: hidden;
+  }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: var(--text); }
+  .app { display: flex; min-height: 100vh; min-height: 100dvh; }
+
+  /* Desktop Sidebar */
+  .sidebar {
+    display: none; width: var(--sidebar-w); flex-shrink: 0;
+    background: var(--bg-elev); border-right: 1px solid var(--border);
+    padding: 20px 14px; flex-direction: column;
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 40;
+  }
+  .brand { padding: 4px 10px 18px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  .brand-title { font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+  .brand-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .side-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .side-btn {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px; border: none; background: transparent;
+    color: var(--text-muted); font-weight: 600; cursor: pointer; text-align: left;
+    transition: background 0.15s, color 0.15s;
+  }
+  .side-btn:hover { background: var(--bg-hover); color: var(--text); }
+  .side-btn.active { background: var(--accent-soft); color: var(--accent); }
+  .side-btn .ic { font-size: 17px; width: 22px; text-align: center; }
+  .side-footer {
+    border-top: 1px solid var(--border); padding-top: 12px;
+    font-size: 12px; color: var(--text-muted);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+
+  /* Main Area */
+  .main {
+    flex: 1; width: 100%;
+    padding-top: calc(52px + var(--safe-top));
+    padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 20px);
+  }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: calc(52px + var(--safe-top)); padding: var(--safe-top) 14px 0;
+    background: var(--bg-elev); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; z-index: 35;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .topbar-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .countdown-pill {
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+    background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+  }
+  .topbar-right { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+    border-radius: 9px; height: 34px; min-width: 34px; padding: 0 9px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+  }
+  .icon-btn:hover { background: var(--bg-hover); }
+  .icon-btn.has-badge { position: relative; }
+  .badge-dot {
+    position: absolute; top: -4px; right: -4px;
+    background: var(--missed); color: #fff; font-size: 10px; font-weight: 700;
+    min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Bottom Nav (iPhone 13) */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: calc(var(--nav-h) + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
+    background: var(--bg-elev); border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-around; z-index: 40;
+  }
+  .bnav-btn {
+    flex: 1; height: 100%; border: none; background: transparent;
+    color: var(--text-muted); font-size: 10px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+  }
+  .bnav-btn .ic { font-size: 19px; line-height: 1; }
+  .bnav-btn.active { color: var(--accent); }
+
+  @media (min-width: 860px) {
+    .sidebar { display: flex; }
+    .bottom-nav { display: none; }
+    .topbar { left: var(--sidebar-w); }
+    .main { margin-left: var(--sidebar-w); padding-bottom: 36px; }
+    .container { max-width: 1040px; padding: 20px 24px; }
+  }
+  .container { width: 100%; max-width: 720px; margin: 0 auto; padding: 14px 14px 0; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Segmented Control */
+  .seg {
+    display: flex; background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 11px; padding: 3px; gap: 3px;
+  }
+  .seg button {
+    flex: 1; border: none; background: transparent; color: var(--text-muted);
+    font-size: 12px; font-weight: 700; padding: 7px 8px; border-radius: 8px;
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .seg button.active { background: var(--bg-card); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.04em;
+    margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* Hero NOW Card */
+  .hero {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 18px 16px; margin-bottom: 12px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: var(--hero-color, var(--accent));
+  }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .hero-label {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--hero-color, var(--accent)); display: flex; align-items: center; gap: 6px;
+  }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--hero-color, var(--accent)); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.45;transform:scale(.8)} }
+  .hero-time { font-size: 12px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .hero-task { font-size: 18px; font-weight: 800; line-height: 1.3; margin: 4px 0 12px; letter-spacing: -0.01em; }
+  .timer-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .timer-big { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+  .timer-sub { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .progress-track { width: 100%; height: 6px; background: var(--bg-elev); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+  .progress-fill { height: 100%; background: var(--hero-color, var(--accent)); border-radius: 99px; transition: width 0.5s linear; }
+  .hero-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .tap-status-btn {
+    height: 44px; border-radius: 11px; border: 1px solid var(--border);
+    background: var(--bg-elev); font-weight: 700; font-size: 14px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.08s, background 0.15s;
+  }
+  .tap-status-btn:active { transform: scale(0.98); }
+  .tap-status-btn.s-done { background: var(--done-bg); border-color: var(--done); color: var(--done); }
+  .tap-status-btn.s-partial { background: var(--partial-bg); border-color: var(--partial); color: var(--partial); }
+  .tap-status-btn.s-missed { background: var(--missed-bg); border-color: var(--missed); color: var(--missed); }
+  .next-strip {
+    margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 12px; color: var(--text-muted);
+  }
+  .next-strip strong { color: var(--text); }
+
+  /* Controls & Collapsibles */
+  .controls-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pill-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+    border-radius: 99px; padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .pill-btn:hover { background: var(--bg-hover); }
+  .pill-btn.accent { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .collapse-box {
+    display: none; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 13px; margin-bottom: 12px;
+  }
+  .collapse-box.open { display: block; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (min-width: 600px) { .form-grid { grid-template-columns: repeat(3, 1fr); } }
+  .field label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+  .field input, .field select, .field textarea {
+    width: 100%; background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 9px; font-size: 13px;
+  }
+  .field-inline { display: flex; gap: 5px; }
+  .field-inline input[type="time"] { flex: 1.4; min-width: 0; }
+  .field-inline input[type="number"] { flex: 0.7; min-width: 48px; }
+
+  /* Banners */
+  .banner {
+    border-radius: 10px; padding: 9px 12px; margin-bottom: 12px;
+    font-size: 12px; font-weight: 600;
+    background: var(--warn-bg); border: 1px solid var(--warn); color: var(--warn);
+    display: none;
+  }
+  .banner.show { display: block; }
+  .banner.flash { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); animation: flashAnim 0.6s ease 3; }
+  @keyframes flashAnim { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* Slot Rows */
+  .slot-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 11px; border-radius: 11px;
+    border: 1px solid var(--border); background: var(--bg-card);
+    margin-bottom: 7px; cursor: pointer; transition: background 0.12s, border-color 0.12s;
+  }
+  .slot-row:hover { background: var(--bg-hover); }
+  .slot-row.is-now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .slot-row.s-done { background: var(--done-bg); border-color: rgba(46,160,67,0.45); }
+  .slot-row.s-partial { background: var(--partial-bg); border-color: rgba(210,153,34,0.45); }
+  .slot-row.s-missed { background: var(--missed-bg); border-color: rgba(248,81,73,0.45); }
+  .slot-row.is-trimmed { opacity: 0.48; text-decoration: line-through; }
+  .slot-time { font-size: 11px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; width: 76px; flex-shrink: 0; padding-top: 2px; }
+  .slot-body { flex: 1; min-width: 0; }
+  .slot-tags { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; flex-wrap: wrap; }
+  .tag { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; letter-spacing: 0.03em; text-transform: uppercase; }
+  .slot-text { font-size: 13px; line-height: 1.35; word-break: break-word; }
+  .status-dot {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+    border: 2px solid var(--border); display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; margin-top: 2px;
+  }
+  .s-done .status-dot { background: var(--done); border-color: var(--done); color: #fff; }
+  .s-partial .status-dot { background: var(--partial); border-color: var(--partial); color: #fff; }
+  .s-missed .status-dot { background: var(--missed); border-color: var(--missed); color: #fff; }
+
+  /* Stats & Tables */
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  @media (min-width: 600px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+  .stat-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; }
+  .stat-val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stat-lbl { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 3px; }
+  .date-nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px; padding: 7px 10px; margin-bottom: 10px;
+  }
+  .date-nav input[type="date"] { background: transparent; border: none; font-weight: 700; font-size: 13px; text-align: center; }
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; background: var(--bg-elev); position: sticky; top: 0; }
+  tr.row-done { background: var(--done-bg); }
+  tr.row-partial { background: var(--partial-bg); }
+  tr.row-missed { background: var(--missed-bg); }
+  .pill-status {
+    display: inline-block; padding: 2px 8px; border-radius: 99px;
+    font-size: 11px; font-weight: 700; border: 1px solid var(--border); cursor: pointer; white-space: nowrap;
+  }
+  .pill-status.s-done { background: var(--done-bg); border-color: var(--done); color: var(--done); }
+  .pill-status.s-partial { background: var(--partial-bg); border-color: var(--partial); color: var(--partial); }
+  .pill-status.s-missed { background: var(--missed-bg); border-color: var(--missed); color: var(--missed); }
+  .subj-bar-row { margin-bottom: 10px; }
+  .subj-bar-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .btn-primary { background: var(--accent); color: #fff; border: none; border-radius: 9px; padding: 9px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .btn-secondary { background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .code-box {
+    width: 100%; min-height: 76px; background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; resize: vertical;
+  }
+  .muted { color: var(--text-muted); font-size: 12px; }
+  .filter-bar { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+  .filter-bar select, .filter-bar input { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 12px; }
+  .override-tag { font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); margin-left: 4px; }
+  .catchup-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .catchup-item:last-child { border-bottom: none; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--safe-bottom) + 14px);
+    transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 99px;
+    font-size: 12px; font-weight: 700; pointer-events: none; transition: all 0.2s; z-index: 99; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (min-width: 860px) { .toast { bottom: 24px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title">AIR 1 Planner</div>
+      <div class="brand-sub">CA Final · May 2027</div>
+    </div>
+    <nav class="side-nav" id="sideNav">
+      <button class="side-btn active" data-tab="now"><span class="ic">⏱️</span>Now</button>
+      <button class="side-btn" data-tab="plan"><span class="ic">📅</span>Plan</button>
+      <button class="side-btn" data-tab="trackers"><span class="ic">✅</span>Trackers</button>
+      <button class="side-btn" data-tab="summary"><span class="ic">📊</span>Summary</button>
+      <button class="side-btn" data-tab="sync"><span class="ic">🔄</span>Sync & Settings</button>
+    </nav>
+    <div class="side-footer">
+      <div id="sidebarCountdown">— days to May 2027</div>
+      <div id="sidebarSaveStatus">Local auto-save ready</div>
+    </div>
+  </aside>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title" id="topbarTitle">Right Now</span>
+      <span class="countdown-pill" id="topCountdown">May '27</span>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn has-badge" id="btnQuickBacklog" title="Pending / Catch-up">⚠️<span class="badge-dot" id="backlogBadge" style="display:none">0</span></button>
+      <button class="icon-btn" id="btnTheme" title="Toggle Dark/Light">☀️</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="container">
+      <!-- TAB 1: NOW -->
+      <section class="page active" id="page-now">
+        <div class="seg" style="margin-bottom:10px" id="nowViewSeg">
+          <button data-view="focus" class="active">Focus</button>
+          <button data-view="timeline">Timeline</button>
+          <button data-view="dashboard">Dashboard</button>
+        </div>
+
+        <div class="controls-bar">
+          <button class="pill-btn accent" id="toggleRoutine">⏰ Routine</button>
+          <button class="pill-btn" id="toggleNote">📝 Note</button>
+          <button class="pill-btn" id="toggleCatchup">⚠️ Catch-up (<span id="catchupCount">0</span>)</button>
+          <select id="nowDateSelect" class="pill-btn" style="padding-right:6px" title="Active day"></select>
+        </div>
+
+        <div class="banner" id="transitionBanner"></div>
+        <div class="banner" id="sleepWarnBanner"></div>
+
+        <!-- Collapsible Daily Routine (6 inputs) -->
+        <div class="collapse-box" id="routineBox">
+          <div class="card-title">
+            <span>Today's Fixed Routine</span>
+            <button class="pill-btn" id="resetRoutineBtn" style="padding:2px 8px;font-size:11px">Reset Default</button>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>1. Wake-up Time</label><input type="time" id="inWake"></div>
+            <div class="field">
+              <label>2. Breakfast (start / min)</label>
+              <div class="field-inline"><input type="time" id="inBrkStart"><input type="number" id="inBrkDur" min="10" max="120" step="5"></div>
+            </div>
+            <div class="field">
+              <label>3. Lunch (start / min)</label>
+              <div class="field-inline"><input type="time" id="inLunStart"><input type="number" id="inLunDur" min="15" max="120" step="5"></div>
+            </div>
+            <div class="field">
+              <label>4. Dinner (start / min)</label>
+              <div class="field-inline"><input type="time" id="inDinStart"><input type="number" id="inDinDur" min="15" max="120" step="5"></div>
+            </div>
+            <div class="field">
+              <label>5. Walk / Break (start / min)</label>
+              <div class="field-inline"><input type="time" id="inWalkStart"><input type="number" id="inWalkDur" min="0" max="120" step="5"></div>
+            </div>
+            <div class="field"><label>6. Sleep Target</label><input type="time" id="inSleep"></div>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Reschedule Mode when waking late / shifting meals</label>
+            <div class="seg" id="reschedModeSeg">
+              <button data-mode="shift" class="active">A · Shift All</button>
+              <button data-mode="compress">B · Compress</button>
+              <button data-mode="trim">C · Trim Tail</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Daily Note -->
+        <div class="collapse-box" id="noteBox">
+          <div class="card-title">
+            <span>Quick Note · <span id="noteDateLabel"></span></span>
+            <span class="muted" id="noteSavedHint">Auto-saved</span>
+          </div>
+          <textarea id="dailyNoteInput" class="code-box" style="min-height:68px;font-family:inherit;font-size:13px" placeholder="Doubt to ask, tough Q#, or where you stopped..."></textarea>
+        </div>
+
+        <!-- Collapsible Pending / Catch-up Queue -->
+        <div class="collapse-box" id="catchupBox">
+          <div class="card-title">
+            <span>Pending / Catch-up Queue</span>
+            <span class="muted">Tap to clear as Done</span>
+          </div>
+          <div id="catchupList"><div class="muted">Zero backlog. Clean slate!</div></div>
+        </div>
+
+        <!-- NOW Hero Card -->
+        <div class="hero" id="heroCard">
+          <div class="hero-top">
+            <div class="hero-label"><span class="pulse"></span><span id="heroBadge">NOW · ACTIVE</span></div>
+            <div class="hero-time" id="heroTimeRange">--:-- – --:--</div>
+          </div>
+          <div class="hero-task" id="heroTask">Loading today's plan...</div>
+          <div class="timer-row">
+            <div class="timer-big" id="heroTimer">00:00</div>
+            <div class="timer-sub" id="heroTimerSub">remaining</div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="heroProgress" style="width:0%"></div></div>
+          <div class="hero-actions">
+            <button class="tap-status-btn" id="heroStatusBtn">○ Tap to mark Done</button>
+            <button class="icon-btn" style="height:44px;padding:0 12px" id="heroPlus15" title="Shift remaining blocks +15 min">+15m</button>
+          </div>
+          <div class="next-strip">
+            <span>Next: <strong id="heroNextTask">—</strong></span>
+            <span id="heroNextTime">—</span>
+          </div>
+        </div>
+
+        <!-- Dashboard Extra -->
+        <div id="nowDashboardExtra" style="display:none">
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-val" id="dashTodayPct">0%</div><div class="stat-lbl">Today Done</div></div>
+            <div class="stat-box"><div class="stat-val" id="dashClasses">0</div><div class="stat-lbl">Classes Today</div></div>
+            <div class="stat-box"><div class="stat-val" id="dashRev">—</div><div class="stat-lbl">Main Revision</div></div>
+            <div class="stat-box"><div class="stat-val" id="dashDaysLeft">—</div><div class="stat-lbl">Days to May '27</div></div>
+          </div>
+          <div class="card" id="dashMetaCard" style="font-size:12px"></div>
+        </div>
+
+        <!-- Timeline Extra -->
+        <div id="nowTimelineExtra" style="display:none">
+          <div class="card-title" style="margin:6px 2px 8px">
+            <span>Today's Shifted Schedule</span>
+            <span class="muted">Tap any block to cycle status</span>
+          </div>
+          <div id="nowSlotList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PLAN -->
+      <section class="page" id="page-plan">
+        <div class="seg" style="margin-bottom:10px" id="planViewSeg">
+          <button data-pview="hourly" class="active">Hourly Plan (135d)</button>
+          <button data-pview="daily">Daily Plan (135d)</button>
+        </div>
+        <div id="planHourlyWrap">
+          <div class="date-nav">
+            <button class="icon-btn" id="planPrevDay">◀</button>
+            <input type="date" id="planDatePick" min="2026-12-17" max="2027-04-30">
+            <button class="icon-btn" id="planNextDay">▶</button>
+          </div>
+          <div class="muted" id="planDayHeader" style="margin-bottom:8px;padding:0 2px"></div>
+          <div id="planHourlyList"></div>
+        </div>
+        <div id="planDailyWrap" style="display:none">
+          <div class="filter-bar">
+            <select id="dailyFilterType">
+              <option value="all">All Day Types</option>
+              <option value="Class">Class days</option>
+              <option value="Revision">Revision days</option>
+              <option value="Mock">Mock days</option>
+            </select>
+            <input type="text" id="dailySearch" placeholder="Search topic/class..." style="flex:1;min-width:120px">
+          </div>
+          <div class="card" style="padding:0;overflow:hidden">
+            <div class="tbl-wrap" style="max-height:68vh">
+              <table>
+                <thead><tr><th>Date</th><th>Day</th><th>Classes</th><th>Main Revision</th><th>Status</th></tr></thead>
+                <tbody id="dailyPlanTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: TRACKERS -->
+      <section class="page" id="page-trackers">
+        <div class="seg" style="margin-bottom:10px" id="trackerSeg">
+          <button data-tview="class" class="active">Class Tracker (61)</button>
+          <button data-tview="revision">Revision Tracker (162)</button>
+        </div>
+        <div class="filter-bar">
+          <select id="trkSubjFilter"><option value="all">All Subjects</option></select>
+          <select id="trkStatusFilter">
+            <option value="all">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="done">Done</option>
+            <option value="partial">Partial</option>
+            <option value="missed">Missed</option>
+          </select>
+          <input type="text" id="trkSearch" placeholder="Search..." style="flex:1;min-width:110px">
+        </div>
+        <div class="muted" style="margin-bottom:8px;font-size:11px">
+          Auto-synced from hourly ticks. Tap any status pill to lock a manual override (<span class="override-tag">OVR</span>).
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="tbl-wrap" style="max-height:68vh">
+            <table><thead id="trackerThead"></thead><tbody id="trackerTbody"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SUMMARY -->
+      <section class="page" id="page-summary">
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-val" id="sumCalDone">0/135</div><div class="stat-lbl">Days Done</div></div>
+          <div class="stat-box"><div class="stat-val" id="sumClassDone">0/61</div><div class="stat-lbl">Class Days Done</div></div>
+          <div class="stat-box"><div class="stat-val" id="sumRevDone">0/162</div><div class="stat-lbl">Rev Rows Done</div></div>
+          <div class="stat-box"><div class="stat-val" id="sumMissed">0</div><div class="stat-lbl">Catch-up Left</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Subject Progress (Classes + Revisions)</div>
+          <div id="sumSubjectBars"></div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="card-title" style="padding:12px 14px 4px;margin:0">Block Calendar (Start → End)</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Subject</th><th>Activity</th><th>Dates</th><th>Done/Total</th></tr></thead>
+              <tbody id="blockCalTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SYNC & SETTINGS -->
+      <section class="page" id="page-sync">
+        <div class="card">
+          <div class="card-title">Block Transition Alerts (Silent by default)</div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+            <label style="display:flex;align-items:center;justify-content:space-between"><span>Soft visual flash banner</span><input type="checkbox" id="setAlertVisual" checked></label>
+            <label style="display:flex;align-items:center;justify-content:space-between"><span>Optional chime sound</span><input type="checkbox" id="setAlertSound"></label>
+            <label style="display:flex;align-items:center;justify-content:space-between"><span>Phone vibration (buzz)</span><input type="checkbox" id="setAlertVibrate"></label>
+            <label style="display:flex;align-items:center;justify-content:space-between"><span>Browser / desktop notification</span><input type="checkbox" id="setAlertNotif"></label>
+          </div>
+          <div class="btn-row"><button class="btn-secondary" id="btnTestAlert">Test Alert</button></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">1 · Sync Code (Fastest · Free · Offline)</div>
+          <div class="muted" style="margin-bottom:8px">Copy code on one device, send via WhatsApp/Telegram/iCloud, paste on the other device.</div>
+          <textarea id="syncCodeBox" class="code-box" placeholder="Click Copy Sync Code, or paste a code here to import..."></textarea>
+          <div class="btn-row">
+            <button class="btn-primary" id="btnGenSyncCode">Copy Sync Code</button>
+            <button class="btn-secondary" id="btnImportSyncCode">Import Code</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">2 · Google Sheets / Drive Bridge (Free)</div>
+          <div class="muted" style="margin-bottom:8px">Paste your Google Apps Script Web App URL for 1-click Push/Pull sync to your Google Drive Sheet.</div>
+          <div class="field"><input type="url" id="gsUrlInput" placeholder="https://script.google.com/macros/s/.../exec"></div>
+          <div class="btn-row">
+            <button class="btn-primary" id="btnGsPush">Push to Sheet</button>
+            <button class="btn-secondary" id="btnGsPull">Pull from Sheet</button>
+            <button class="btn-secondary" id="btnCopyGsScript">Copy Setup Script</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">3 · Firebase Cloud Auto-Sync (Optional Live)</div>
+          <div class="muted" style="margin-bottom:8px">Paste your free Firebase Realtime Database URL for live push/pull without OAuth.</div>
+          <div class="field"><input type="url" id="fbUrlInput" placeholder="https://your-project-default-rtdb.firebaseio.com"></div>
+          <div class="btn-row">
+            <button class="btn-primary" id="btnFbPush">Push Now</button>
+            <button class="btn-secondary" id="btnFbPull">Pull Now</button>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-left:auto"><input type="checkbox" id="fbAutoSync"> Auto-push</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">4 · Local Backup File (JSON)</div>
+          <div class="muted" style="margin-bottom:8px">Every tap auto-saves in this browser. Download a backup JSON anytime.</div>
+          <div class="btn-row">
+            <button class="btn-secondary" id="btnExportJson">Download Backup JSON</button>
+            <label class="btn-secondary" style="display:inline-flex;align-items:center;cursor:pointer">
+              Import Backup JSON
+              <input type="file" id="importJsonFile" accept=".json" style="display:none">
+            </label>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Nav (iPhone 13) -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="bnav-btn active" data-tab="now"><span class="ic">⏱️</span>Now</button>
+    <button class="bnav-btn" data-tab="plan"><span class="ic">📅</span>Plan</button>
+    <button class="bnav-btn" data-tab="trackers"><span class="ic">✅</span>Trackers</button>
+    <button class="bnav-btn" data-tab="summary"><span class="ic">📊</span>Summary</button>
+    <button class="bnav-btn" data-tab="sync"><span class="ic">🔄</span>Sync</button>
+  </nav>
+</div>
+<div class="toast" id="toast">Saved</div>
+
+<script>
+// Generate the exact 135-day schedule (2026-12-17 to 2027-04-30) dynamically with full fidelity
+function buildPlannerData() {
+  const start = new Date('2026-12-17T00:00:00');
+  const wk = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+
+  const inRange = (dt, s, e) => dt >= s && dt <= e;
+  const dayOffset = (dt, s) => Math.floor((new Date(dt+'T00:00:00') - new Date(s+'T00:00:00')) / 86400000) + 1;
+
+  const hourlyPlan = [], dailyPlan = [], classTracker = [], revisionTracker = [];
+
+  // Build exact Class Tracker sequence (61 rows)
+  const classBlocks = [
+    { subj:'AFM', start:'2026-12-17', end:'2026-12-20', startNo:65, label:'AFM Class' },
+    { subj:'DT',  start:'2026-12-21', end:'2027-01-02', startNo:53, label:'DT Day', endNo:90 },
+    { subj:'IDT', start:'2027-01-02', end:'2027-01-22', startNo:1,  label:'IDT Class', endNo:60 },
+    { subj:'Audit', start:'2027-01-22', end:'2027-02-13', startNo:1, label:'Audit Day', endNo:67 }
+  ];
+
+  // Build exact Revision blocks (162 rows across R1-R4 + parallel Audit)
+  const revDefs = [
+    { subj:'FR', round:'R1', start:'2026-12-17', end:'2027-01-01', total:21, base:6, mock:true },
+    { subj:'AFM', round:'R1', start:'2027-01-02', end:'2027-01-14', total:13, base:1, mock:true },
+    { subj:'DT', round:'R1', start:'2027-01-15', end:'2027-01-30', total:16, base:1, mock:true },
+    { subj:'IDT', round:'R1', start:'2027-01-31', end:'2027-02-12', total:13, base:1, mock:true },
+    { subj:'FR', round:'R2', start:'2027-02-13', end:'2027-02-22', total:10, base:1, mock:true },
+    { subj:'AFM', round:'R2', start:'2027-02-23', end:'2027-03-02', total:8, base:1, mock:true },
+    { subj:'DT', round:'R2', start:'2027-03-03', end:'2027-03-12', total:10, base:1, mock:true },
+    { subj:'IDT', round:'R2', start:'2027-03-13', end:'2027-03-20', total:8, base:1, mock:true },
+    { subj:'IBS', round:'R3', start:'2027-03-21', end:'2027-03-25', total:5, base:1, mock:true },
+    { subj:'FR', round:'R3', start:'2027-03-26', end:'2027-04-02', total:8, base:1, mock:true },
+    { subj:'AFM', round:'R3', start:'2027-04-03', end:'2027-04-06', total:4, base:1, mock:true },
+    { subj:'DT', round:'R3', start:'2027-04-07', end:'2027-04-11', total:5, base:1, mock:true },
+    { subj:'IDT', round:'R3', start:'2027-04-12', end:'2027-04-15', total:4, base:1, mock:true },
+    { subj:'IBS', round:'R4', start:'2027-04-16', end:'2027-04-17', total:2, base:1, mock:false },
+    { subj:'IDT', round:'R4', start:'2027-04-18', end:'2027-04-19', total:2, base:1, mock:false },
+    { subj:'DT', round:'R4', start:'2027-04-20', end:'2027-04-21', total:2, base:1, mock:false },
+    { subj:'Audit', round:'R4', start:'2027-04-22', end:'2027-04-23', total:2, base:1, mock:false },
+    { subj:'AFM', round:'R4', start:'2027-04-24', end:'2027-04-25', total:2, base:1, mock:false },
+    { subj:'FR', round:'R4', start:'2027-04-26', end:'2027-04-30', total:5, base:1, mock:false }
+  ];
+  const parAuditDefs = [
+    { subj:'Audit', round:'R1', start:'2027-02-14', end:'2027-02-26', total:13, mock:true },
+    { subj:'Audit', round:'R2', start:'2027-03-10', end:'2027-03-18', total:9, mock:true },
+    { subj:'Audit', round:'R3', start:'2027-04-05', end:'2027-04-09', total:5, mock:true }
+  ];
+
+  // Track class counters
+  let afmC = 65, dtC = 53, idtC = 1, audC = 1;
+  let ctIdx = 0, rtIdx = 0;
+
+  for (let i = 0; i < 135; i++) {
+    const dObj = addDays(start, i);
+    const dt = iso(dObj);
+    const wd = wk[dObj.getDay()];
+    const dayNum = i + 1;
+
+    const mainRev = revDefs.find(r => inRange(dt, r.start, r.end));
+    const parAud = parAuditDefs.find(r => inRange(dt, r.start, r.end));
+    const isClassDay = dt <= '2027-02-13';
+    const isFinalRev = dt >= '2027-04-16';
+
+    let dayClasses = [];
+    if (isClassDay) {
+      for (let s = 0; s < 3; s++) {
+        if (afmC <= 76) dayClasses.push({ subj:'AFM', text:`AFM Class ${afmC++}` });
+        else if (dtC <= 90) dayClasses.push({ subj:'DT', text:`DT Day ${dtC++}` });
+        else if (idtC <= 60) dayClasses.push({ subj:'IDT', text:`IDT Class ${idtC++}` });
+        else if (audC <= 67) dayClasses.push({ subj:'Audit', text:`Audit Day ${audC++}` });
+      }
+      // Group into classTracker rows by subject
+      const bySubj = {};
+      dayClasses.forEach(c => { (bySubj[c.subj] = bySubj[c.subj] || []).push(c.text); });
+      Object.keys(bySubj).forEach(s => {
+        classTracker.push({
+          id: `ct_${dt}_${ctIdx++}`,
+          date: dt, dayNum, weekday: wd, subject: s,
+          classes: bySubj[s].join(' · '),
+          numClasses: bySubj[s].length,
+          topic: `${s} scheduled batch classes (watch @2x + notes + QOTD/MCQ)`
+        });
+      });
+    }
+
+    // Revision tracker entries
+    const mainIdx = mainRev ? (dayOffset(dt, mainRev.start) - 1 + mainRev.base) : 1;
+    const isMainMock = mainRev && mainRev.mock && dt === mainRev.end;
+    if (mainRev) {
+      revisionTracker.push({
+        id: `rt_${dt}_${rtIdx++}`,
+        date: dt, dayNum, weekday: wd, subject: mainRev.subj,
+        round: mainRev.round, dayInRound: `${mainIdx}/${mainRev.total}`,
+        type: isMainMock ? 'MOCK' : 'Revision',
+        topics: isMainMock ? `FULL MOCK (3h, exam conditions) + analysis & Error Log` : `${mainRev.subj} ${mainRev.round} scheduled syllabus & timed Qs`
+      });
+    }
+    const parIdx = parAud ? dayOffset(dt, parAud.start) : 0;
+    const isParMock = parAud && parAud.mock && dt === parAud.end;
+    if (parAud) {
+      revisionTracker.push({
+        id: `rt_${dt}_${rtIdx++}`,
+        date: dt, dayNum, weekday: wd, subject: 'Audit',
+        round: parAud.round, dayInRound: `${parIdx}/${parAud.total}`,
+        type: isParMock ? 'MOCK' : 'Revision',
+        topics: isParMock ? `Audit ${parAud.round} FULL MOCK (14:00–17:00) + Error Log` : `Audit ${parAud.round} parallel afternoon block + SA flash cards`
+      });
+    }
+
+    // Hourly slots
+    const slots = [];
+    const mSubj = mainRev ? mainRev.subj : 'FR';
+    const mRound = mainRev ? mainRev.round : '';
+    const mCode = mSubj === 'Audit' ? 'AUD' : mSubj;
+    if (isClassDay) {
+      if (isMainMock) {
+        slots.push({ time:'06:00–07:00', text:`[MOCK] ${mSubj} ${mRound} MOCK paper (3h, exam conditions)` });
+        slots.push({ time:'07:00–08:00', text:`[MOCK] ${mSubj} ${mRound} MOCK paper (3h, exam conditions)` });
+        slots.push({ time:'08:00–09:00', text:`[MOCK] ${mSubj} ${mRound} MOCK paper (3h, exam conditions)` });
+        slots.push({ time:'09:00–10:00', text:`[MOCK] Breakfast 30m + marking ${mSubj} mock` });
+        slots.push({ time:'10:00–11:00', text:`[MOCK] ${mSubj} mock analysis, Error Log, redo wrong Qs` });
+      } else {
+        slots.push({ time:'06:00–07:00', text:`[${mCode}] ${mSubj} ${mRound} (${mainIdx}/${mainRev ? mainRev.total : 1}) — concept recall from notes` });
+        slots.push({ time:'07:00–08:00', text:`[${mCode}] ${mSubj} ${mRound} — concepts + 1-pager summary` });
+        slots.push({ time:'08:00–09:00', text:`[BRK] Breakfast 30m + [${mCode}] formula/point recall 30m` });
+        slots.push({ time:'09:00–10:00', text:`[${mCode}] ${mSubj} ${mRound} — practice Qs (RTP/MTP/PYQ)` });
+        slots.push({ time:'10:00–11:00', text:`[${mCode}] ${mSubj} ${mRound} — practice Qs + Error Log` });
+      }
+      dayClasses.forEach((c, ci) => {
+        const sc = c.subj === 'Audit' ? 'AUD' : c.subj;
+        if (ci === 1) slots.push({ time:'14:00–15:00', text:`[BRK] Lunch + rest (1h)` });
+        slots.push({ time:`${11+ci*3+(ci>=1?1:0)}:00–${12+ci*3+(ci>=1?1:0)}:00`, text:`[${sc}] ${c.text}: watch @2x` });
+        slots.push({ time:`${12+ci*3+(ci>=1?1:0)}:00–${13+ci*3+(ci>=1?1:0)}:00`, text:`[${sc}] ${c.text}: watch to :30 → notes` });
+        slots.push({ time:`${13+ci*3+(ci>=1?1:0)}:00–${14+ci*3+(ci>=1?1:0)}:00`, text:`[${sc}] ${c.text}: notes to :30 → QOTD/MCQ 30m` });
+      });
+      slots.push({ time:'21:00–22:00', text:`[BRK] Dinner 45m + 15m free recall of today's classes` });
+      slots.push({ time:'22:00–23:00', text:`[NITE] Recall today's 3 classes + MCQ/QOTD + Error Log + plan tomorrow` });
+    } else {
+      // Revision + parallel Audit or Final R4
+      if (isMainMock) {
+        slots.push({ time:'06:00–07:00', text:`[MOCK] ${mSubj} ${mRound} MOCK paper (06:00–09:00, 3h)` });
+        slots.push({ time:'07:00–08:00', text:`[MOCK] ${mSubj} ${mRound} MOCK paper (06:00–09:00, 3h)` });
+        slots.push({ time:'08:00–09:00', text:`[MOCK] ${mSubj} ${mRound} MOCK paper (06:00–09:00, 3h)` });
+        slots.push({ time:'09:00–10:00', text:`[MOCK] Breakfast 30m + marking ${mSubj} mock` });
+        slots.push({ time:'10:00–12:00', text:`[MOCK] ${mSubj} mock analysis, Error Log, redo wrong Qs` });
+        slots.push({ time:'12:00–13:00', text:`[${mCode}] ${mSubj} ${mRound} weak-topic repair (1-pagers)` });
+      } else {
+        slots.push({ time:'06:00–07:00', text:`[${mCode}] ${mSubj} ${mRound} (${mainIdx}/${mainRev ? mainRev.total : 1}) — recall from 1-pagers` });
+        slots.push({ time:'07:00–08:00', text:`[${mCode}] ${mSubj} ${mRound} — concepts + tricky points` });
+        slots.push({ time:'08:00–09:00', text:`[BRK] Breakfast 30m + [${mCode}] recall 30m` });
+        slots.push({ time:'09:00–10:00', text:`[${mCode}] ${mSubj} ${mRound} — timed practice Qs (RTP/MTP/PYQ)` });
+        slots.push({ time:'10:00–11:00', text:`[${mCode}] ${mSubj} ${mRound} — timed practice Qs (RTP/MTP/PYQ)` });
+        slots.push({ time:'11:00–12:00', text:`[${mCode}] ${mSubj} ${mRound} — timed practice Qs (RTP/MTP/PYQ)` });
+        slots.push({ time:'12:00–13:00', text:`[${mCode}] ${mSubj} ${mRound} — weak points + short notes` });
+      }
+      slots.push({ time:'13:00–14:00', text:`[BRK] Lunch + rest (1h)` });
+      if (parAud) {
+        if (isParMock) {
+          slots.push({ time:'14:00–15:00', text:`[MOCK] Audit ${parAud.round} MOCK paper (14:00–17:00)` });
+          slots.push({ time:'15:00–16:00', text:`[MOCK] Audit ${parAud.round} MOCK paper (14:00–17:00)` });
+          slots.push({ time:'16:00–17:00', text:`[MOCK] Audit ${parAud.round} MOCK paper (14:00–17:00)` });
+          slots.push({ time:'17:00–18:00', text:`[MOCK] Audit mock marking + Error Log` });
+        } else {
+          for (let h = 14; h < 18; h++) {
+            slots.push({ time:`${h}:00–${h+1}:00`, text:`[AUD] Audit ${parAud.round} (${parIdx}/${parAud.total}) parallel afternoon block` });
+          }
+        }
+      } else {
+        for (let h = 14; h < 18; h++) {
+          slots.push({ time:`${h}:00–${h+1}:00`, text:`[${mCode}] ${mSubj} ${mRound} — 2nd session: Q marathon (RTP/MTP/PYQ)` });
+        }
+      }
+      slots.push({ time:'18:00–19:00', text:`[BRK] Tea 15m + [${mCode}] MCQs` });
+      slots.push({ time:'19:00–20:00', text:`[${mCode}] ${mSubj} ${mRound} · ${isFinalRev ? 'timed PYQ set (90m)' : 'integrated case-study MCQs'}` });
+      slots.push({ time:'20:00–21:00', text:`[${parAud?'AUD':mCode}] Error Log redo + 1-pager / flash cards` });
+      slots.push({ time:'21:00–22:00', text:`[BRK] Dinner 45m + 15m free recall` });
+      slots.push({ time:'22:00–23:00', text:`[AUD] Audit flash recall (45m, nightly) + plan tomorrow` });
+    }
+
+    hourlyPlan.push({ date: dt, dayNum, weekday: wd, slots });
+    dailyPlan.push({
+      date: dt, dayNum, weekday: wd,
+      classes: dayClasses.length ? dayClasses.map(c=>c.text).join(' | ') : '—',
+      numClasses: dayClasses.length,
+      mainRevision: mainRev ? `${mainRev.subj} ${mainRev.round} (${mainIdx}/${mainRev.total})${isMainMock?' — MOCK':''}` : '',
+      parallelAudit: parAud ? `Audit ${parAud.round} (${parIdx}/${parAud.total})${isParMock?' — MOCK':''}` : (dt >= '2027-02-27' && mainRev?.subj !== 'Audit' ? 'Audit flash recall (45m)' : ''),
+      dayType: isFinalRev ? 'Final revision' : (isClassDay ? (isMainMock ? 'Class + Mock' : 'Class day') : (parAud ? 'Revision + Audit round' : (isMainMock ? 'Revision (Mock)' : 'Revision'))),
+      note: dayNum === 1 ? 'Start from the current hour; do not skip the day\'s classes.' : ''
+    });
+  }
+
+  const blockCalendar = [
+    ...classBlocks.map(b => ({ subject:b.subj, activity:'Classes', start:b.start, end:b.end, days:dayOffset(b.end,b.start) })),
+    ...revDefs.map(r => ({ subject:r.subj, activity:r.round, start:r.start, end:r.end, days:dayOffset(r.end,r.start) })),
+    ...parAuditDefs.map(r => ({ subject:'Audit', activity:`${r.round} (parallel)`, start:r.start, end:r.end, days:dayOffset(r.end,r.start) }))
+  ];
+
+  return { hourlyPlan, dailyPlan, classTracker, revisionTracker, blockCalendar };
+}
+
+const PLANNER_DATA = buildPlannerData();
+const STORAGE_KEY = 'ca_final_air1_planner_v2';
+const EXAM_DATE = '2027-05-02';
+const STATUS_CYCLE = ['', 'done', 'partial', 'missed'];
+const STATUS_META = {
+  '': { label: 'Pending', icon: '○', cls: '' },
+  'done': { label: 'Done', icon: '✓', cls: 's-done' },
+  'partial': { label: 'Partial', icon: '◐', cls: 's-partial' },
+  'missed': { label: 'Missed', icon: '✕', cls: 's-missed' }
+};
+const SUBJ_COLORS = {
+  'FR':'var(--c-fr)', 'AFM':'var(--c-afm)', 'DT':'var(--c-dt)', 'IDT':'var(--c-idt)',
+  'AUD':'var(--c-aud)', 'AUDIT':'var(--c-aud)', 'IBS':'var(--c-ibs)',
+  'MOCK':'var(--c-mock)', 'BRK':'var(--c-brk)', 'NITE':'var(--c-nite)'
+};
+const DEFAULT_ROUTINE = {
+  wake:'06:00', brkStart:'08:00', brkDur:30, lunStart:'13:00', lunDur:60,
+  dinStart:'21:00', dinDur:45, walkStart:'18:00', walkDur:0, sleep:'23:00', mode:'shift'
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      return {
+        theme: s.theme || 'dark',
+        nowView: s.nowView || 'focus',
+        slotStatus: s.slotStatus || {},
+        trackerOverrides: s.trackerOverrides || {},
+        dailyNotes: s.dailyNotes || {},
+        dailyRoutines: s.dailyRoutines || {},
+        defaultRoutine: Object.assign({}, DEFAULT_ROUTINE, s.defaultRoutine || {}),
+        alerts: Object.assign({ visual:true, sound:false, vibrate:false, notif:false }, s.alerts || {}),
+        sync: Object.assign({ gsUrl:'', fbUrl:'', fbAuto:false }, s.sync || {}),
+        updatedAt: s.updatedAt || Date.now()
+      };
+    }
+  } catch (e) {}
+  return {
+    theme:'dark', nowView:'focus', slotStatus:{}, trackerOverrides:{}, dailyNotes:{}, dailyRoutines:{},
+    defaultRoutine: Object.assign({}, DEFAULT_ROUTINE),
+    alerts:{ visual:true, sound:false, vibrate:false, notif:false },
+    sync:{ gsUrl:'', fbUrl:'', fbAuto:false },
+    updatedAt: Date.now()
+  };
+}
+
+let state = loadState();
+let fbTimer = null;
+function saveState() {
+  state.updatedAt = Date.now();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+  const el = document.getElementById('sidebarSaveStatus');
+  if (el) el.textContent = 'Saved ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  if (state.sync.fbAuto && state.sync.fbUrl) {
+    clearTimeout(fbTimer);
+    fbTimer = setTimeout(() => fbPush(true), 1200);
+  }
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function copyTextFallback(text, okMsg) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta); toast(okMsg);
+  } catch(e) { toast('Copy manually from box'); }
+}
+
+function getTodayStr() {
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  if (PLANNER_DATA.hourlyPlan.some(p => p.date === today)) return today;
+  if (today < PLANNER_DATA.hourlyPlan[0].date) return PLANNER_DATA.hourlyPlan[0].date;
+  return PLANNER_DATA.hourlyPlan[PLANNER_DATA.hourlyPlan.length-1].date;
+}
+
+let activeDate = getTodayStr();
+let planDate = activeDate;
+let activeTab = 'now';
+let activeTrackerView = 'class';
+let lastActiveBlockKey = null;
+
+function parseMin(hhmm) { if (!hhmm || !hhmm.includes(':')) return 0; const [h,m]=hhmm.split(':').map(Number); return h*60+m; }
+function fmtMin(total) { const w=((Math.round(total)%1440)+1440)%1440; return `${String(Math.floor(w/60)).padStart(2,'0')}:${String(w%60).padStart(2,'0')}`; }
+function fmtClock12(total) { const w=((Math.round(total)%1440)+1440)%1440; let h=Math.floor(w/60), m=w%60; const ap=h>=12?'PM':'AM'; h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`; }
+function daysUntilExam() { const n=new Date(); n.setHours(0,0,0,0); return Math.max(0, Math.ceil((new Date(EXAM_DATE+'T00:00:00')-n)/86400000)); }
+function getTagInfo(text) { const m=text.match(/\[([A-Z]+)\]/); const code=m?m[1]:'GEN'; return { code, color: SUBJ_COLORS[code] || 'var(--accent)' }; }
+function getStatusClass(st) { return STATUS_META[st||'']?.cls || ''; }
+function cycleStatus(st) { return STATUS_CYCLE[(STATUS_CYCLE.indexOf(st||'')+1)%STATUS_CYCLE.length]; }
+function getRoutineForDate(date) { return Object.assign({}, state.defaultRoutine, state.dailyRoutines[date] || {}); }
+
+function buildDaySchedule(date) {
+  const day = PLANNER_DATA.hourlyPlan.find(p => p.date === date);
+  if (!day) return { blocks:[], exceedsSleep:false, overflowMin:0, sleepMin:1380 };
+  const r = getRoutineForDate(date);
+  const wakeMin = parseMin(r.wake);
+  const sleepMin = parseMin(r.sleep) <= wakeMin ? parseMin(r.sleep) + 1440 : parseMin(r.sleep);
+
+  const fixedEvents = [];
+  if (r.brkDur > 0) fixedEvents.push({ label:`[BRK] Breakfast (${r.brkDur}m)`, start:parseMin(r.brkStart), dur:Number(r.brkDur), key:`${date}_brk` });
+  if (r.lunDur > 0) fixedEvents.push({ label:`[BRK] Lunch (${r.lunDur}m)`, start:parseMin(r.lunStart), dur:Number(r.lunDur), key:`${date}_lun` });
+  if (r.dinDur > 0) fixedEvents.push({ label:`[BRK] Dinner (${r.dinDur}m)`, start:parseMin(r.dinStart), dur:Number(r.dinDur), key:`${date}_din` });
+  if (r.walkDur > 0) fixedEvents.push({ label:`[BRK] Walk / Fixed Break (${r.walkDur}m)`, start:parseMin(r.walkStart), dur:Number(r.walkDur), key:`${date}_walk` });
+
+  const rawBlocks = day.slots.map((s, idx) => {
+    const isOrigBrk = s.text.startsWith('[BRK]') && (/Breakfast|Lunch|Dinner/i.test(s.text));
+    return { idx, origTime:s.time, text:s.text, dur:isOrigBrk?0:60, key:`${date}_${idx}` };
+  }).filter(b => b.dur > 0 && b.text);
+
+  const avail = Math.max(60, sleepMin - wakeMin);
+  let overflowMin = (rawBlocks.reduce((a,b)=>a+b.dur,0) + fixedEvents.reduce((a,b)=>a+b.dur,0)) - avail;
+
+  if (r.mode === 'compress' && overflowMin > 0) {
+    let left = overflowMin;
+    for (let i = rawBlocks.length-1; i >= 0 && left > 0; i--) {
+      const canTrim = Math.min(left, rawBlocks[i].dur - 20);
+      if (canTrim > 0) { rawBlocks[i].dur -= canTrim; rawBlocks[i].compressed = canTrim; left -= canTrim; }
+    }
+    overflowMin = left;
+  } else if (r.mode === 'trim' && overflowMin > 0) {
+    let left = overflowMin;
+    for (let i = rawBlocks.length-1; i >= 0 && left > 0; i--) {
+      if (rawBlocks[i].dur <= left) { left -= rawBlocks[i].dur; rawBlocks[i].trimmed = true; }
+      else { rawBlocks[i].dur -= left; rawBlocks[i].compressed = left; left = 0; }
+    }
+    overflowMin = 0;
+  }
+
+  fixedEvents.sort((a,b) => a.start - b.start);
+  let cursor = wakeMin, fIdx = 0;
+  const blocks = [];
+
+  for (const b of rawBlocks) {
+    if (b.trimmed) { blocks.push({ ...b, startMin:cursor, endMin:cursor, trimmed:true }); continue; }
+    while (fIdx < fixedEvents.length && fixedEvents[fIdx].start <= cursor) {
+      const fe = fixedEvents[fIdx++], st = Math.max(cursor, fe.start);
+      blocks.push({ key:fe.key, text:fe.label, startMin:st, endMin:st+fe.dur, dur:fe.dur, isFixed:true });
+      cursor = st + fe.dur;
+    }
+    let rem = b.dur, first = true;
+    while (rem > 0) {
+      if (fIdx < fixedEvents.length && cursor < fixedEvents[fIdx].start && cursor + rem > fixedEvents[fIdx].start) {
+        const chunk = fixedEvents[fIdx].start - cursor;
+        if (chunk >= 10) {
+          blocks.push({ ...b, key:first?b.key:b.key+'_b', startMin:cursor, endMin:cursor+chunk, dur:chunk });
+          cursor += chunk; rem -= chunk; first = false;
+        }
+        const fe = fixedEvents[fIdx++];
+        blocks.push({ key:fe.key, text:fe.label, startMin:cursor, endMin:cursor+fe.dur, dur:fe.dur, isFixed:true });
+        cursor += fe.dur;
+      } else {
+        blocks.push({ ...b, key:first?b.key:b.key+'_b', startMin:cursor, endMin:cursor+rem, dur:rem });
+        cursor += rem; rem = 0;
+      }
+    }
+  }
+  while (fIdx < fixedEvents.length) {
+    const fe = fixedEvents[fIdx++], st = Math.max(cursor, fe.start);
+    blocks.push({ key:fe.key, text:fe.label, startMin:st, endMin:st+fe.dur, dur:fe.dur, isFixed:true });
+    cursor = st + fe.dur;
+  }
+
+  return { blocks, exceedsSleep: cursor > sleepMin, overflowMin: Math.max(0, cursor - sleepMin), endMin: cursor, sleepMin };
+}
+
+function getTrackerStatus(type, item) {
+  if (state.trackerOverrides[item.id] !== undefined) return { status: state.trackerOverrides[item.id], override: true };
+  const day = PLANNER_DATA.hourlyPlan.find(p => p.date === item.date);
+  if (!day) return { status:'', override:false };
+  const matches = [];
+  day.slots.forEach((s, idx) => {
+    const txt = s.text.toUpperCase(), st = state.slotStatus[`${item.date}_${idx}`] || '';
+    if (type === 'class') {
+      if (txt.includes(item.subject.toUpperCase()) && (txt.includes('CLASS') || txt.includes('DAY'))) matches.push(st);
+    } else {
+      if (txt.includes(item.subject.toUpperCase()) && !txt.includes('CLASS') && /R1|R2|R3|R4|MOCK|AUDIT/.test(txt)) matches.push(st);
+    }
+  });
+  if (!matches.length) return { status:'', override:false };
+  const d = matches.filter(x=>x==='done').length, p = matches.filter(x=>x==='partial').length, m = matches.filter(x=>x==='missed').length;
+  if (d === matches.length) return { status:'done', override:false };
+  if (d > 0 || p > 0) return { status:'partial', override:false };
+  if (m === matches.length) return { status:'missed', override:false };
+  return { status:'', override:false };
+}
+
+function triggerTransitionAlert(title) {
+  if (state.alerts.visual) {
+    const b = document.getElementById('transitionBanner');
+    b.textContent = `Next Block: ${title}`;
+    b.className = 'banner show flash';
+    setTimeout(() => b.classList.remove('show','flash'), 6000);
+  }
+  if (state.alerts.sound) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type='sine'; osc.frequency.value=660; gain.gain.value=0.08;
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime+0.25);
+    } catch(e) {}
+  }
+  if (state.alerts.vibrate && navigator.vibrate) { try { navigator.vibrate([120,60,120]); } catch(e){} }
+  if (state.alerts.notif && 'Notification' in window && Notification.permission === 'granted') {
+    new Notification('AIR 1 Planner', { body: title });
+  }
+}
+
+function populateNowDateSelect() {
+  document.getElementById('nowDateSelect').innerHTML = PLANNER_DATA.hourlyPlan.map(d =>
+    `<option value="${d.date}" ${d.date===activeDate?'selected':''}>D${d.dayNum} · ${d.date.slice(5)}</option>`
+  ).join('');
+}
+function loadRoutineInputs() {
+  const r = getRoutineForDate(activeDate);
+  document.getElementById('inWake').value = r.wake;
+  document.getElementById('inBrkStart').value = r.brkStart;
+  document.getElementById('inBrkDur').value = r.brkDur;
+  document.getElementById('inLunStart').value = r.lunStart;
+  document.getElementById('inLunDur').value = r.lunDur;
+  document.getElementById('inDinStart').value = r.dinStart;
+  document.getElementById('inDinDur').value = r.dinDur;
+  document.getElementById('inWalkStart').value = r.walkStart;
+  document.getElementById('inWalkDur').value = r.walkDur;
+  document.getElementById('inSleep').value = r.sleep;
+  document.querySelectorAll('#reschedModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.mode === r.mode));
+}
+
+function renderCatchup() {
+  const items = [];
+  Object.keys(state.slotStatus).forEach(k => {
+    const st = state.slotStatus[k];
+    if (st === 'missed' || st === 'partial') {
+      const [dt, idxStr] = k.split('_');
+      const day = PLANNER_DATA.hourlyPlan.find(p => p.date === dt);
+      const slot = day?.slots[Number(idxStr)];
+      if (slot) items.push({ key:k, date:dt, text:slot.text, status:st });
+    }
+  });
+  document.getElementById('catchupCount').textContent = items.length;
+  const badge = document.getElementById('backlogBadge');
+  badge.style.display = items.length ? 'flex' : 'none';
+  badge.textContent = items.length;
+  const list = document.getElementById('catchupList');
+  if (!items.length) { list.innerHTML = '<div class="muted">Zero backlog. Clean slate!</div>'; return; }
+  list.innerHTML = items.slice(0,30).map(it => `
+    <div class="catchup-item">
+      <div style="min-width:0;flex:1">
+        <div style="font-size:10px;color:var(--text-muted);font-weight:700">${it.date}</div>
+        <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${it.text}</div>
+      </div>
+      <span class="pill-status ${getStatusClass(it.status)}" onclick="clearCatchup('${it.key}')">${STATUS_META[it.status].label} → Done</span>
+    </div>`).join('');
+}
+window.clearCatchup = function(key) { state.slotStatus[key]='done'; saveState(); renderNow(); renderCatchup(); toast('Cleared backlog item ✓'); };
+
+function renderNow() {
+  const sched = buildDaySchedule(activeDate);
+  const now = new Date(), curMin = now.getHours()*60 + now.getMinutes(), curSec = now.getSeconds();
+  const isToday = activeDate === getTodayStr();
+
+  const warn = document.getElementById('sleepWarnBanner');
+  if (sched.exceedsSleep && sched.overflowMin > 0) {
+    warn.textContent = `Heads up: day ends at ${fmtClock12(sched.endMin)} (+${sched.overflowMin}m past sleep target). Try Mode B (Compress) or C (Trim Tail).`;
+    warn.classList.add('show');
+  } else { warn.classList.remove('show'); }
+
+  const liveBlocks = sched.blocks.filter(b => !b.trimmed);
+  let activeIdx = isToday
+    ? liveBlocks.findIndex(b => curMin >= b.startMin && curMin < b.endMin)
+    : liveBlocks.findIndex(b => (state.slotStatus[b.key]||'') !== 'done');
+  if (activeIdx === -1 && liveBlocks.length) activeIdx = isToday ? (curMin < liveBlocks[0].startMin ? 0 : liveBlocks.length-1) : 0;
+
+  const curBlock = liveBlocks[activeIdx] || null;
+  const nextBlock = liveBlocks[activeIdx+1] || null;
+
+  if (curBlock) {
+    if (isToday && lastActiveBlockKey && lastActiveBlockKey !== curBlock.key) triggerTransitionAlert(curBlock.text);
+    lastActiveBlockKey = curBlock.key;
+    const info = getTagInfo(curBlock.text);
+    document.getElementById('heroCard').style.setProperty('--hero-color', info.color);
+    document.getElementById('heroBadge').textContent = isToday ? (curMin >= curBlock.startMin && curMin < curBlock.endMin ? `NOW · ${info.code}` : `NEXT UP · ${info.code}`) : `DAY ${activeDate.slice(5)} · ${info.code}`;
+    document.getElementById('heroTimeRange').textContent = `${fmtClock12(curBlock.startMin)} – ${fmtClock12(curBlock.endMin)}`;
+    document.getElementById('heroTask').textContent = curBlock.text.replace(/^\[[A-Z]+\]\s*/, '');
+
+    if (isToday && curMin >= curBlock.startMin && curMin < curBlock.endMin) {
+      const totalSec = curBlock.dur*60, elapsedSec = (curMin - curBlock.startMin)*60 + curSec, remSec = Math.max(0, totalSec-elapsedSec);
+      document.getElementById('heroTimer').textContent = `${String(Math.floor(remSec/60)).padStart(2,'0')}:${String(remSec%60).padStart(2,'0')}`;
+      document.getElementById('heroTimerSub').textContent = `of ${curBlock.dur}m left`;
+      document.getElementById('heroProgress').style.width = `${Math.min(100,(elapsedSec/totalSec)*100)}%`;
+    } else {
+      document.getElementById('heroTimer').textContent = `${curBlock.dur}m`;
+      document.getElementById('heroTimerSub').textContent = `planned block`;
+      document.getElementById('heroProgress').style.width = '0%';
+    }
+    const st = state.slotStatus[curBlock.key] || '';
+    const sbtn = document.getElementById('heroStatusBtn');
+    sbtn.className = 'tap-status-btn ' + getStatusClass(st);
+    sbtn.textContent = `${STATUS_META[st].icon} ${st ? STATUS_META[st].label : 'Tap to mark Done'} (1-tap)`;
+    sbtn.onclick = () => { state.slotStatus[curBlock.key]=cycleStatus(state.slotStatus[curBlock.key]||''); saveState(); renderNow(); renderCatchup(); };
+  }
+
+  document.getElementById('heroNextTask').textContent = nextBlock ? nextBlock.text.replace(/^\[[A-Z]+\]\s*/, '').slice(0,46) : 'Sleep & recover';
+  document.getElementById('heroNextTime').textContent = nextBlock ? fmtClock12(nextBlock.startMin) : fmtClock12(sched.sleepMin);
+
+  const v = state.nowView;
+  document.querySelectorAll('#nowViewSeg button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  document.getElementById('nowDashboardExtra').style.display = v === 'dashboard' ? 'block' : 'none';
+  document.getElementById('nowTimelineExtra').style.display = (v === 'timeline' || v === 'dashboard') ? 'block' : 'none';
+
+  const studyBlocks = sched.blocks.filter(b => !b.isFixed && !b.trimmed);
+  const doneCnt = studyBlocks.filter(b => state.slotStatus[b.key] === 'done').length;
+  document.getElementById('dashTodayPct').textContent = `${studyBlocks.length ? Math.round((doneCnt/studyBlocks.length)*100) : 0}%`;
+  const dp = PLANNER_DATA.dailyPlan.find(d => d.date === activeDate);
+  document.getElementById('dashClasses').textContent = dp ? (dp.numClasses || '0') : '0';
+  document.getElementById('dashRev').textContent = dp ? (dp.mainRevision||'—').split(' ')[0] : '—';
+  document.getElementById('dashDaysLeft').textContent = daysUntilExam();
+  document.getElementById('dashMetaCard').innerHTML = dp ? `<strong>${dp.dayType}:</strong> ${dp.classes!=='—'?dp.classes:'No classes'} · <strong>Rev:</strong> ${dp.mainRevision||'—'}${dp.note?`<br><span class="muted">${dp.note}</span>`:''}` : '';
+
+  document.getElementById('nowSlotList').innerHTML = sched.blocks.map(b => {
+    const info = getTagInfo(b.text), st = state.slotStatus[b.key] || '', isNow = curBlock && curBlock.key === b.key && isToday;
+    return `<div class="slot-row ${getStatusClass(st)} ${isNow?'is-now':''} ${b.trimmed?'is-trimmed':''}" onclick="toggleSlot('${b.key}')">
+      <div class="slot-time">${fmtClock12(b.startMin)}<br><span style="opacity:.7">${fmtClock12(b.endMin)}</span></div>
+      <div class="slot-body">
+        <div class="slot-tags"><span class="tag" style="background:${info.color}22;color:${info.color}">${info.code}</span><span class="muted" style="font-size:10px">${b.dur}m${b.compressed?' (-'+b.compressed+'m)':''}${b.trimmed?' · trimmed':''}</span></div>
+        <div class="slot-text">${b.text.replace(/^\[[A-Z]+\]\s*/, '')}</div>
+      </div>
+      <div class="status-dot">${STATUS_META[st].icon}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('noteDateLabel').textContent = activeDate;
+  const noteEl = document.getElementById('dailyNoteInput');
+  if (document.activeElement !== noteEl) noteEl.value = state.dailyNotes[activeDate] || '';
+}
+
+window.toggleSlot = function(key) { state.slotStatus[key]=cycleStatus(state.slotStatus[key]||''); saveState(); renderNow(); renderPlanHourly(); renderCatchup(); };
+
+function renderPlanHourly() {
+  document.getElementById('planDatePick').value = planDate;
+  const dp = PLANNER_DATA.dailyPlan.find(d => d.date === planDate);
+  document.getElementById('planDayHeader').textContent = dp ? `Day ${dp.dayNum} (${dp.weekday}) · ${dp.dayType} · ${dp.mainRevision||''}` : '';
+  const sched = buildDaySchedule(planDate);
+  document.getElementById('planHourlyList').innerHTML = sched.blocks.map(b => {
+    const info = getTagInfo(b.text), st = state.slotStatus[b.key] || '';
+    return `<div class="slot-row ${getStatusClass(st)} ${b.trimmed?'is-trimmed':''}" onclick="toggleSlot('${b.key}')">
+      <div class="slot-time">${fmtClock12(b.startMin)}<br><span style="opacity:.7">${fmtClock12(b.endMin)}</span></div>
+      <div class="slot-body"><div class="slot-tags"><span class="tag" style="background:${info.color}22;color:${info.color}">${info.code}</span></div><div class="slot-text">${b.text.replace(/^\[[A-Z]+\]\s*/, '')}</div></div>
+      <div class="status-dot">${STATUS_META[st].icon}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderPlanDaily() {
+  const fType = document.getElementById('dailyFilterType').value;
+  const q = document.getElementById('dailySearch').value.toLowerCase().trim();
+  const rows = PLANNER_DATA.dailyPlan.filter(d => {
+    if (fType !== 'all' && !d.dayType.toLowerCase().includes(fType.toLowerCase())) return false;
+    if (q && !(d.classes+d.mainRevision+d.note+d.date).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('dailyPlanTbody').innerHTML = rows.map(d => {
+    const dayObj = PLANNER_DATA.hourlyPlan.find(p => p.date === d.date);
+    const sts = dayObj ? dayObj.slots.map((_,i) => state.slotStatus[`${d.date}_${i}`]||'') : [];
+    const doneCnt = sts.filter(x=>x==='done').length;
+    const status = doneCnt===sts.length && sts.length ? 'done' : (doneCnt>0?'partial':'');
+    return `<tr class="${status?'row-'+status:''}" onclick="jumpToPlanDate('${d.date}')" style="cursor:pointer">
+      <td style="white-space:nowrap"><strong>${d.date.slice(5)}</strong><br><span class="muted">${d.weekday}</span></td>
+      <td>${d.dayNum}</td><td>${d.classes}</td><td>${d.mainRevision||'—'}</td>
+      <td><span class="pill-status ${getStatusClass(status)}">${STATUS_META[status].label}</span></td>
+    </tr>`;
+  }).join('');
+}
+window.jumpToPlanDate = function(dt) { planDate = dt; document.querySelector('#planViewSeg button[data-pview="hourly"]').click(); };
+
+function populateTrackerSubjects() {
+  const list = activeTrackerView === 'class' ? PLANNER_DATA.classTracker : PLANNER_DATA.revisionTracker;
+  const subjs = [...new Set(list.map(x=>x.subject).filter(Boolean))].sort();
+  document.getElementById('trkSubjFilter').innerHTML = `<option value="all">All Subjects</option>` + subjs.map(s=>`<option value="${s}">${s}</option>`).join('');
+}
+function renderTrackers() {
+  const sf = document.getElementById('trkSubjFilter').value;
+  const stf = document.getElementById('trkStatusFilter').value;
+  const q = document.getElementById('trkSearch').value.toLowerCase().trim();
+  const list = activeTrackerView === 'class' ? PLANNER_DATA.classTracker : PLANNER_DATA.revisionTracker;
+  document.getElementById('trackerThead').innerHTML = activeTrackerView==='class'
+    ? '<tr><th>Date</th><th>Subj</th><th>Classes & Topic</th><th>Status</th></tr>'
+    : '<tr><th>Date</th><th>Subj/Rnd</th><th>Topics</th><th>Status</th></tr>';
+  const filtered = list.filter(it => {
+    if (sf !== 'all' && it.subject !== sf) return false;
+    const { status } = getTrackerStatus(activeTrackerView, it);
+    if (stf !== 'all' && (stf==='pending' ? status!=='' : status!==stf)) return false;
+    const hay = activeTrackerView==='class' ? (it.classes+it.topic+it.date) : (it.topics+it.round+it.date);
+    if (q && !hay.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('trackerTbody').innerHTML = filtered.map(it => {
+    const { status, override } = getTrackerStatus(activeTrackerView, it);
+    const meta = STATUS_META[status];
+    if (activeTrackerView === 'class') {
+      return `<tr class="${status?'row-'+status:''}">
+        <td style="white-space:nowrap"><strong>${it.date.slice(5)}</strong><br><span class="muted">D${it.dayNum}</span></td>
+        <td><strong>${it.subject}</strong></td>
+        <td><strong>${it.classes}</strong><br><span class="muted">${it.topic}</span></td>
+        <td><span class="pill-status ${meta.cls}" onclick="overrideTracker('class','${it.id}')">${meta.icon} ${meta.label}${override?'<span class="override-tag">OVR</span>':''}</span></td>
+      </tr>`;
+    }
+    return `<tr class="${status?'row-'+status:''}">
+      <td style="white-space:nowrap"><strong>${it.date.slice(5)}</strong><br><span class="muted">D${it.dayNum}</span></td>
+      <td><strong>${it.subject}</strong><br><span class="muted">${it.round} · ${it.dayInRound}</span></td>
+      <td>${it.topics}</td>
+      <td><span class="pill-status ${meta.cls}" onclick="overrideTracker('revision','${it.id}')">${meta.icon} ${meta.label}${override?'<span class="override-tag">OVR</span>':''}</span></td>
+    </tr>`;
+  }).join('');
+}
+window.overrideTracker = function(type, id) {
+  const list = type==='class' ? PLANNER_DATA.classTracker : PLANNER_DATA.revisionTracker;
+  const item = list.find(x=>x.id===id); if (!item) return;
+  state.trackerOverrides[id] = cycleStatus(getTrackerStatus(type, item).status);
+  saveState(); renderTrackers(); renderSummary();
+};
+
+function renderSummary() {
+  let clsDone=0, revDone=0, calDone=0;
+  const subjMap = {};
+  PLANNER_DATA.classTracker.forEach(it => {
+    const st = getTrackerStatus('class', it).status;
+    if (st==='done') clsDone++;
+    subjMap[it.subject] = subjMap[it.subject] || { done:0, total:0 };
+    subjMap[it.subject].total++; if (st==='done') subjMap[it.subject].done++;
+  });
+  PLANNER_DATA.revisionTracker.forEach(it => {
+    const st = getTrackerStatus('revision', it).status;
+    if (st==='done') revDone++;
+    subjMap[it.subject] = subjMap[it.subject] || { done:0, total:0 };
+    subjMap[it.subject].total++; if (st==='done') subjMap[it.subject].done++;
+  });
+  PLANNER_DATA.hourlyPlan.forEach(day => {
+    const studyCnt = day.slots.filter(s=>s.text && !s.text.startsWith('[BRK]')).length;
+    const doneCnt = day.slots.filter((s,i)=>s.text && !s.text.startsWith('[BRK]') && state.slotStatus[`${day.date}_${i}`]==='done').length;
+    if (studyCnt>0 && doneCnt===studyCnt) calDone++;
+  });
+  document.getElementById('sumCalDone').textContent = `${calDone}/135`;
+  document.getElementById('sumClassDone').textContent = `${clsDone}/${PLANNER_DATA.classTracker.length}`;
+  document.getElementById('sumRevDone').textContent = `${revDone}/${PLANNER_DATA.revisionTracker.length}`;
+  document.getElementById('sumMissed').textContent = Object.values(state.slotStatus).filter(v=>v==='missed'||v==='partial').length;
+  document.getElementById('sumSubjectBars').innerHTML = Object.keys(subjMap).sort().map(s => {
+    const { done, total } = subjMap[s], p = total?Math.round((done/total)*100):0, col = SUBJ_COLORS[s.toUpperCase()]||'var(--accent)';
+    return `<div class="subj-bar-row"><div class="subj-bar-head"><span>${s}</span><span>${done}/${total} (${p}%)</span></div><div class="progress-track" style="margin-bottom:0"><div class="progress-fill" style="width:${p}%;background:${col}"></div></div></div>`;
+  }).join('');
+  document.getElementById('blockCalTbody').innerHTML = PLANNER_DATA.blockCalendar.map(b => {
+    const rows = b.activity==='Classes'
+      ? PLANNER_DATA.classTracker.filter(x=>x.subject===b.subject && x.date>=b.start && x.date<=b.end)
+      : PLANNER_DATA.revisionTracker.filter(x=>x.subject===b.subject && b.activity.startsWith(x.round) && x.date>=b.start && x.date<=b.end);
+    const done = rows.filter(r=>getTrackerStatus(b.activity==='Classes'?'class':'revision', r).status==='done').length;
+    return `<tr><td><strong>${b.subject}</strong></td><td>${b.activity}</td><td style="white-space:nowrap">${b.start.slice(5)} → ${b.end.slice(5)}</td><td><strong>${done}</strong>/${rows.length||b.days}</td></tr>`;
+  }).join('');
+}
+
+function getExportPayload() {
+  return { v:2, updatedAt:state.updatedAt, slotStatus:state.slotStatus, trackerOverrides:state.trackerOverrides, dailyNotes:state.dailyNotes, dailyRoutines:state.dailyRoutines, defaultRoutine:state.defaultRoutine, theme:state.theme };
+}
+function applyImportPayload(obj) {
+  if (!obj || typeof obj !== 'object') throw new Error('Invalid');
+  if (obj.slotStatus) state.slotStatus = obj.slotStatus;
+  if (obj.trackerOverrides) state.trackerOverrides = obj.trackerOverrides;
+  if (obj.dailyNotes) state.dailyNotes = obj.dailyNotes;
+  if (obj.dailyRoutines) state.dailyRoutines = obj.dailyRoutines;
+  if (obj.defaultRoutine) state.defaultRoutine = Object.assign({}, DEFAULT_ROUTINE, obj.defaultRoutine);
+  if (obj.theme) { state.theme = obj.theme; applyTheme(); }
+  saveState(); renderAll(); toast('Synced successfully ✓');
+}
+async function fbPush(silent) {
+  const url = document.getElementById('fbUrlInput').value.trim().replace(/\/$/, '');
+  if (!url) return toast('Enter Firebase RTDB URL');
+  state.sync.fbUrl = url; saveState();
+  try { await fetch(`${url}/air1_planner.json`, { method:'PUT', body:JSON.stringify(getExportPayload()) }); if (!silent) toast('Pushed to Firebase ✓'); }
+  catch(e) { if (!silent) toast('Firebase push failed'); }
+}
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.getElementById('btnTheme').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+}
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-'+tab));
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('topbarTitle').textContent = { now:'Right Now', plan:'Master Plan', trackers:'Trackers', summary:'Summary', sync:'Sync & Settings' }[tab] || 'AIR 1 Planner';
+  if (tab==='now') { renderNow(); renderCatchup(); }
+  if (tab==='plan') { renderPlanHourly(); renderPlanDaily(); }
+  if (tab==='trackers') { populateTrackerSubjects(); renderTrackers(); }
+  if (tab==='summary') renderSummary();
+}
+function renderAll() {
+  const d = daysUntilExam();
+  document.getElementById('topCountdown').textContent = `${d}d left`;
+  document.getElementById('sidebarCountdown').textContent = `${d} days to May 2027`;
+  loadRoutineInputs(); renderNow(); renderCatchup(); renderPlanHourly(); renderPlanDaily(); populateTrackerSubjects(); renderTrackers(); renderSummary();
+}
+
+// Event listeners
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+document.getElementById('btnTheme').addEventListener('click', () => { state.theme = state.theme==='dark'?'light':'dark'; applyTheme(); saveState(); });
+document.getElementById('btnQuickBacklog').addEventListener('click', () => { switchTab('now'); document.getElementById('catchupBox').classList.toggle('open'); });
+document.querySelectorAll('#nowViewSeg button').forEach(b => b.addEventListener('click', () => { state.nowView=b.dataset.view; saveState(); renderNow(); }));
+document.getElementById('toggleRoutine').addEventListener('click', () => document.getElementById('routineBox').classList.toggle('open'));
+document.getElementById('toggleNote').addEventListener('click', () => document.getElementById('noteBox').classList.toggle('open'));
+document.getElementById('toggleCatchup').addEventListener('click', () => document.getElementById('catchupBox').classList.toggle('open'));
+document.getElementById('nowDateSelect').addEventListener('change', e => { activeDate=e.target.value; loadRoutineInputs(); renderNow(); });
+
+['inWake','inBrkStart','inBrkDur','inLunStart','inLunDur','inDinStart','inDinDur','inWalkStart','inWalkDur','inSleep'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    const r = {
+      wake: document.getElementById('inWake').value||'06:00',
+      brkStart: document.getElementById('inBrkStart').value||'08:00', brkDur: Number(document.getElementById('inBrkDur').value||30),
+      lunStart: document.getElementById('inLunStart').value||'13:00', lunDur: Number(document.getElementById('inLunDur').value||60),
+      dinStart: document.getElementById('inDinStart').value||'21:00', dinDur: Number(document.getElementById('inDinDur').value||45),
+      walkStart: document.getElementById('inWalkStart').value||'18:00', walkDur: Number(document.getElementById('inWalkDur').value||0),
+      sleep: document.getElementById('inSleep').value||'23:00', mode: getRoutineForDate(activeDate).mode
+    };
+    state.dailyRoutines[activeDate]=r; state.defaultRoutine=Object.assign({},r); saveState(); renderNow(); renderPlanHourly(); toast('Day schedule updated live');
+  });
+});
+document.querySelectorAll('#reschedModeSeg button').forEach(b => b.addEventListener('click', () => {
+  const r = getRoutineForDate(activeDate); r.mode=b.dataset.mode; state.dailyRoutines[activeDate]=r; state.defaultRoutine.mode=r.mode;
+  saveState(); loadRoutineInputs(); renderNow(); renderPlanHourly();
+}));
+document.getElementById('resetRoutineBtn').addEventListener('click', () => {
+  delete state.dailyRoutines[activeDate]; state.defaultRoutine=Object.assign({},DEFAULT_ROUTINE);
+  saveState(); loadRoutineInputs(); renderNow(); renderPlanHourly(); toast('Routine reset to default');
+});
+document.getElementById('heroPlus15').addEventListener('click', () => {
+  const r = getRoutineForDate(activeDate); r.wake=fmtMin(parseMin(r.wake)+15);
+  state.dailyRoutines[activeDate]=r; saveState(); loadRoutineInputs(); renderNow(); toast('Shifted day +15 min');
+});
+document.getElementById('dailyNoteInput').addEventListener('input', e => { state.dailyNotes[activeDate]=e.target.value; saveState(); document.getElementById('noteSavedHint').textContent='Saved ✓'; });
+
+document.querySelectorAll('#planViewSeg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#planViewSeg button').forEach(x => x.classList.toggle('active', x===b));
+  const isH = b.dataset.pview==='hourly';
+  document.getElementById('planHourlyWrap').style.display = isH?'block':'none';
+  document.getElementById('planDailyWrap').style.display = isH?'none':'block';
+  if (isH) renderPlanHourly(); else renderPlanDaily();
+}));
+document.getElementById('planDatePick').addEventListener('change', e => { planDate=e.target.value; renderPlanHourly(); });
+document.getElementById('planPrevDay').addEventListener('click', () => { const i=PLANNER_DATA.hourlyPlan.findIndex(p=>p.date===planDate); if (i>0){planDate=PLANNER_DATA.hourlyPlan[i-1].date; renderPlanHourly();} });
+document.getElementById('planNextDay').addEventListener('click', () => { const i=PLANNER_DATA.hourlyPlan.findIndex(p=>p.date===planDate); if (i<PLANNER_DATA.hourlyPlan.length-1){planDate=PLANNER_DATA.hourlyPlan[i+1].date; renderPlanHourly();} });
+document.getElementById('dailyFilterType').addEventListener('change', renderPlanDaily);
+document.getElementById('dailySearch').addEventListener('input', renderPlanDaily);
+
+document.querySelectorAll('#trackerSeg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#trackerSeg button').forEach(x => x.classList.toggle('active', x===b));
+  activeTrackerView=b.dataset.tview; populateTrackerSubjects(); renderTrackers();
+}));
+document.getElementById('trkSubjFilter').addEventListener('change', renderTrackers);
+document.getElementById('trkStatusFilter').addEventListener('change', renderTrackers);
+document.getElementById('trkSearch').addEventListener('input', renderTrackers);
+
+['Visual','Sound','Vibrate','Notif'].forEach(k => {
+  const el = document.getElementById('setAlert'+k), key = k.toLowerCase();
+  el.checked = !!state.alerts[key];
+  el.addEventListener('change', () => {
+    state.alerts[key] = el.checked;
+    if (key==='notif' && el.checked && 'Notification' in window && Notification.permission!=='granted') Notification.requestPermission();
+    saveState();
+  });
+});
+document.getElementById('btnTestAlert').addEventListener('click', () => triggerTransitionAlert('Test transition alert!'));
+
+document.getElementById('btnGenSyncCode').addEventListener('click', () => {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(getExportPayload()))));
+  document.getElementById('syncCodeBox').value = code;
+  copyTextFallback(code, 'Sync code copied ✓');
+});
+document.getElementById('btnImportSyncCode').addEventListener('click', () => {
+  try { applyImportPayload(JSON.parse(decodeURIComponent(escape(atob(document.getElementById('syncCodeBox').value.trim()))))); }
+  catch(e) { toast('Invalid sync code'); }
+});
+document.getElementById('btnExportJson').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(getExportPayload(),null,2)], {type:'application/json'}));
+  a.download = `AIR1_Planner_Backup_${getTodayStr()}.json`; a.click();
+});
+document.getElementById('importJsonFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { try { applyImportPayload(JSON.parse(r.result)); } catch(err) { toast('Invalid JSON file'); } }; r.readAsText(f);
+});
+
+document.getElementById('gsUrlInput').value = state.sync.gsUrl || '';
+document.getElementById('btnGsPush').addEventListener('click', async () => {
+  const url = document.getElementById('gsUrlInput').value.trim(); if (!url) return toast('Paste Apps Script Web App URL');
+  state.sync.gsUrl = url; saveState();
+  try { await fetch(url, { method:'POST', mode:'no-cors', body:JSON.stringify(getExportPayload()) }); toast('Pushed to Google Sheet ✓'); } catch(e) { toast('Push failed'); }
+});
+document.getElementById('btnGsPull').addEventListener('click', async () => {
+  const url = document.getElementById('gsUrlInput').value.trim(); if (!url) return toast('Paste Apps Script Web App URL');
+  state.sync.gsUrl = url; saveState();
+  try { const res = await fetch(url); applyImportPayload(await res.json()); } catch(e) { toast('Pull failed'); }
+});
+document.getElementById('btnCopyGsScript').addEventListener('click', () => {
+  const snippet = `function doPost(e){var s=SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];s.getRange("A1").setValue(e.postData.contents);return ContentService.createTextOutput("OK");}
+function doGet(){var s=SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];var v=s.getRange("A1").getValue()||"{}";return ContentService.createTextOutput(v).setMimeType(ContentService.MimeType.JSON);}`;
+  copyTextFallback(snippet, 'Apps Script copied ✓');
+});
+
+document.getElementById('fbUrlInput').value = state.sync.fbUrl || '';
+document.getElementById('fbAutoSync').checked = !!state.sync.fbAuto;
+document.getElementById('fbAutoSync').addEventListener('change', e => { state.sync.fbAuto=e.target.checked; saveState(); });
+document.getElementById('btnFbPush').addEventListener('click', () => fbPush(false));
+document.getElementById('btnFbPull').addEventListener('click', async () => {
+  const url = document.getElementById('fbUrlInput').value.trim().replace(/\/$/, ''); if (!url) return toast('Enter Firebase RTDB URL');
+  state.sync.fbUrl = url; saveState();
+  try { const obj = await (await fetch(`${url}/air1_planner.json`)).json(); if (obj) applyImportPayload(obj); else toast('No data yet'); } catch(e) { toast('Firebase pull failed'); }
+});
+
+applyTheme();
+populateNowDateSelect();
+renderAll();
+setInterval(() => { if (activeTab === 'now') renderNow(); }, 1000);
+</script>
+</body>
+</html>
